@@ -57,7 +57,7 @@ class JsBridge(
     }
 
     override fun onJsBeforeUnload(view: WebView, url: String, message: String, result: JsResult): Boolean {
-        result.cancel()
+        result.confirm()
         return true
     }
 

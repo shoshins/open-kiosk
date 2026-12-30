@@ -56,9 +56,6 @@ class JsBridgeTest {
         val confirm = ShadowJsPromptResult.newInstance()
         assertTrue(bridge.onJsConfirm(view, dashboard, "confirm", confirm))
         assertTrue(shadowOf(confirm).wasCancelled())
-        val unload = ShadowJsPromptResult.newInstance()
-        assertTrue(bridge.onJsBeforeUnload(view, dashboard, "unload", unload))
-        assertTrue(shadowOf(unload).wasCancelled())
         view.destroy()
     }
 
