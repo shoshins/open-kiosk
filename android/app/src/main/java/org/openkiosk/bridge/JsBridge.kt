@@ -33,14 +33,16 @@ class JsBridge(
     override fun onJsPrompt(
         view: WebView, url: String, message: String, defaultValue: String?, result: JsPromptResult,
     ): Boolean {
-        if (!settings.bridgeEnabled || !access.allows(settings.startUrl, view.url, url, message)) {
-            result.cancel()
-            return true
-        }
-        val response = runCatching { dispatch(defaultValue.orEmpty()) }
-            .getOrElse { Outcome.error(ErrorCode.UNAVAILABLE, "The bridge command failed") }
-        result.confirm(response.toJson().toString())
+        val response = handlePrompt(view.url, url, message, defaultValue)
+        if (response == null) result.cancel() else result.confirm(response)
         return true
+    }
+
+    internal fun handlePrompt(mainUrl: String?, callerUrl: String?, capability: String?, request: String?): String? {
+        if (!settings.bridgeEnabled || !access.allows(settings.startUrl, mainUrl, callerUrl, capability)) return null
+        val response = runCatching { dispatch(request.orEmpty()) }
+            .getOrElse { Outcome.error(ErrorCode.UNAVAILABLE, "The bridge command failed") }
+        return response.toJson().toString()
     }
 
     // Keep ordinary JavaScript dialogs suppressed, as when no chrome client is installed.

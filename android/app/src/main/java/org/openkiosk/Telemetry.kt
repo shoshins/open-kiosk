@@ -78,22 +78,17 @@ object Telemetry {
             .put("type", type)
     }
 
+    // A null receiver reads the protected ACTION_BATTERY_CHANGED snapshot;
+    // no component is registered and only Android can send this broadcast.
     private fun battery(context: Context): JSONObject {
-        // ACTION_BATTERY_CHANGED is a protected system broadcast; null means
-        // this call reads the sticky snapshot without registering a receiver.
-        val filter = IntentFilter(Intent.ACTION_BATTERY_CHANGED)
-        val intent = (if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            context.registerReceiver(null, filter, Context.RECEIVER_NOT_EXPORTED)
-        } else {
-            context.registerReceiver(null, filter)
-        }) ?: return JSONObject().put("present", false)
-        if (intent.action != Intent.ACTION_BATTERY_CHANGED) return JSONObject().put("present", false)
+        val intent = context.registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
+            ?: return JSONObject().put("present", false)
         val level = intent.getIntExtra(BatteryManager.EXTRA_LEVEL, -1)
         val scale = intent.getIntExtra(BatteryManager.EXTRA_SCALE, -1)
         val plugged = intent.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0)
         return JSONObject()
             .put("present", intent.getBooleanExtra(BatteryManager.EXTRA_PRESENT, false))
-            .put("percent", if (scale > 0 && level in 0..scale) level * 100 / scale else JSONObject.NULL)
+            .put("percent", if (level >= 0 && scale > 0) level * 100 / scale else JSONObject.NULL)
             .put("charging", plugged != 0)
     }
 

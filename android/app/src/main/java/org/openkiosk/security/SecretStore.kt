@@ -15,6 +15,9 @@ import javax.crypto.spec.GCMParameterSpec
  * with AES-GCM under a key held in the Android Keystore, which never leaves
  * it. If the key is lost (for example after a factory reset of the keystore)
  * the secret reads as absent and must be entered again.
+ * The app-scoped key intentionally does not require interactive authentication:
+ * MQTT must reconnect unattended after boot. A compromised app process could
+ * still use the key, so the Android sandbox remains part of the trust boundary.
  */
 class SecretStore(context: Context) {
     private val prefs = context.getSharedPreferences("open_kiosk_secrets", Context.MODE_PRIVATE)
@@ -49,9 +52,6 @@ class SecretStore(context: Context) {
                 .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
                 .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
                 .setKeySize(256)
-                // MQTT reconnects unattended after boot. This app-scoped key
-                // cannot require a device credential or biometric on each use.
-                .setUserAuthenticationRequired(false)
                 .build(),
         )
         return generator.generateKey()

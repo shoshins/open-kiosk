@@ -48,6 +48,7 @@ android {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
+    testOptions.unitTests.isIncludeAndroidResources = true
     lint {
         abortOnError = true
         warningsAsErrors = true
@@ -65,6 +66,7 @@ kotlin {
 
 dependencies {
     testImplementation("junit:junit:4.13.2")
+    testImplementation("org.robolectric:robolectric:4.16.1")
     // Android's org.json is a stub on the JVM; tests need the real thing.
     testImplementation("org.json:json:20240303")
 }
