@@ -9,6 +9,7 @@ on:
 
 permissions:
   contents: read
+  id-token: write
 
 jobs:
   sonar:
@@ -32,11 +33,14 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
       - name: Build and test with coverage
         run: ./gradlew -PsonarCoverage :app:assembleDebug :app:createDebugUnitTestCoverageReport
+      - uses: SonarSource/sonarqube-auth-action@b372e2c2930aadfcc4f4399446da1e12772709ad # v1.2.0
+        id: auth
       - name: Publish analysis
         env:
-          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+          SONAR_SCANNER_JSON_PARAMS: >-
+            {"sonar.organization": "${{ steps.auth.outputs.organization }}",
+             "sonar.projectKey": "${{ steps.auth.outputs.project-key }}"}
         run: |
-          : "${SONAR_TOKEN:?Configure SONAR_TOKEN in GitHub Actions secrets}"
           ./gradlew -PsonarCoverage sonar \
             "-Dsonar.coverage.jacoco.xmlReportPaths=$PWD/app/build/reports/coverage/test/debug/*.xml" \
             -Dsonar.qualitygate.wait=true
