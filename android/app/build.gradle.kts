@@ -70,3 +70,14 @@ dependencies {
     // Android's org.json is a stub on the JVM; tests need the real thing.
     testImplementation("org.json:json:20240303")
 }
+
+// Robolectric loads application classes through its sandbox classloader.
+// Include those classes in the JaCoCo report used by Sonar.
+if (providers.gradleProperty("sonarCoverage").isPresent) {
+    tasks.withType<Test>().configureEach {
+        extensions.configure<org.gradle.testing.jacoco.plugins.JacocoTaskExtension> {
+            isIncludeNoLocationClasses = true
+            excludes = listOf("jdk.internal.*")
+        }
+    }
+}
