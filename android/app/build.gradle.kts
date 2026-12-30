@@ -33,6 +33,9 @@ android {
     }
 
     buildTypes {
+        debug {
+            enableUnitTestCoverage = providers.gradleProperty("sonarCoverage").isPresent
+        }
         release {
             isMinifyEnabled = true
             isShrinkResources = true
