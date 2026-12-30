@@ -7,10 +7,10 @@
 
 # Open Kiosk
 
-[![Quality Gate](https://sonarcloud.io/api/project_badges/measure?project=open-kiosk&metric=alert_status)](https://sonarcloud.io/summary/new_code?id=open-kiosk)
-[![Security](https://sonarcloud.io/api/project_badges/measure?project=open-kiosk&metric=security_rating)](https://sonarcloud.io/summary/new_code?id=open-kiosk)
-[![Maintainability](https://sonarcloud.io/api/project_badges/measure?project=open-kiosk&metric=sqale_rating)](https://sonarcloud.io/summary/new_code?id=open-kiosk)
-[![Reliability](https://sonarcloud.io/api/project_badges/measure?project=open-kiosk&metric=reliability_rating)](https://sonarcloud.io/summary/new_code?id=open-kiosk)
+[![Quality Gate](https://sonarcloud.io/api/project_badges/measure?project=shoshins_open-kiosk&metric=alert_status)](https://sonarcloud.io/summary/new_code?id=shoshins_open-kiosk)
+[![Security](https://sonarcloud.io/api/project_badges/measure?project=shoshins_open-kiosk&metric=security_rating)](https://sonarcloud.io/summary/new_code?id=shoshins_open-kiosk)
+[![Maintainability](https://sonarcloud.io/api/project_badges/measure?project=shoshins_open-kiosk&metric=sqale_rating)](https://sonarcloud.io/summary/new_code?id=shoshins_open-kiosk)
+[![Reliability](https://sonarcloud.io/api/project_badges/measure?project=shoshins_open-kiosk&metric=reliability_rating)](https://sonarcloud.io/summary/new_code?id=shoshins_open-kiosk)
 
 **A free, open-source kiosk browser for Android wall panels and smart-home dashboards.**
 

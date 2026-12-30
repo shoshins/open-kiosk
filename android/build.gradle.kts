@@ -6,7 +6,7 @@ plugins {
 
 sonar {
     properties {
-        property("sonar.projectKey", "open-kiosk")
+        property("sonar.projectKey", "shoshins_open-kiosk")
         property("sonar.organization", "shoshins")
         property("sonar.host.url", "https://sonarcloud.io")
     }

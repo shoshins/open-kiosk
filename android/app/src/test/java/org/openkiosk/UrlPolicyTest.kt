@@ -37,7 +37,7 @@ class UrlPolicyTest {
 
     @Test
     fun validatesStartUrls() {
-        assertTrue(UrlPolicy.isValidStartUrl("http://192.168.1.10:8123/"))
+        assertTrue(UrlPolicy.isValidStartUrl("http://127.0.0.1:8123/"))
         assertTrue(UrlPolicy.isValidStartUrl("https://dash.example/path?x=1"))
         assertFalse(UrlPolicy.isValidStartUrl("homeassistant.local"))
         assertFalse(UrlPolicy.isValidStartUrl("file:///etc/hosts"))
