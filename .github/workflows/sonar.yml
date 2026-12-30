@@ -32,7 +32,7 @@ jobs:
           java-version: '17'
       - uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4
       - name: Build and test with coverage
-        run: ./gradlew -PsonarCoverage :app:assembleDebug :app:createDebugUnitTestCoverageReport
+        run: ./gradlew -PsonarCoverage :app:assembleDebug :app:sonarCoverageReport
       - uses: SonarSource/sonarqube-auth-action@b372e2c2930aadfcc4f4399446da1e12772709ad # v1.2.0
         id: auth
       - name: Publish analysis
@@ -42,5 +42,5 @@ jobs:
              "sonar.projectKey": "${{ steps.auth.outputs.project-key }}"}
         run: |
           ./gradlew -PsonarCoverage sonar \
-            "-Dsonar.coverage.jacoco.xmlReportPaths=$PWD/app/build/reports/coverage/test/debug/*.xml" \
+            "-Dsonar.coverage.jacoco.xmlReportPaths=$PWD/app/build/reports/jacoco/sonarCoverageReport.xml" \
             -Dsonar.qualitygate.wait=true

@@ -1,6 +1,7 @@
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
+    jacoco
 }
 
 android {
@@ -33,9 +34,6 @@ android {
     }
 
     buildTypes {
-        debug {
-            enableUnitTestCoverage = providers.gradleProperty("sonarCoverage").isPresent
-        }
         release {
             isMinifyEnabled = true
             isShrinkResources = true
@@ -71,13 +69,32 @@ dependencies {
     testImplementation("org.json:json:20240303")
 }
 
-// Robolectric loads application classes through its sandbox classloader.
-// Include those classes in the JaCoCo report used by Sonar.
-if (providers.gradleProperty("sonarCoverage").isPresent) {
-    tasks.withType<Test>().configureEach {
-        extensions.configure<org.gradle.testing.jacoco.plugins.JacocoTaskExtension> {
-            isIncludeNoLocationClasses = true
-            excludes = listOf("jdk.internal.*")
-        }
+jacoco {
+    toolVersion = "0.8.13"
+}
+
+tasks.withType<Test>().configureEach {
+    systemProperty("robolectric.dependency.repo.url", "https://repo.maven.apache.org/maven2")
+    extensions.configure<org.gradle.testing.jacoco.plugins.JacocoTaskExtension> {
+        isEnabled = providers.gradleProperty("sonarCoverage").isPresent
+        // Robolectric's sandbox defines application classes without a code source.
+        isIncludeNoLocationClasses = true
+        includes = listOf("org.openkiosk.*")
+        excludes = listOf("jdk.internal.*")
+    }
+}
+
+tasks.register<JacocoReport>("sonarCoverageReport") {
+    dependsOn("testDebugUnitTest")
+    classDirectories.setFrom(
+        layout.buildDirectory.dir("tmp/kotlin-classes/debug"),
+        layout.buildDirectory.dir("intermediates/javac/debug/compileDebugJavaWithJavac/classes")
+    )
+    sourceDirectories.setFrom(files("src/main/java", "src/main/kotlin"))
+    executionData.setFrom(layout.buildDirectory.file("jacoco/testDebugUnitTest.exec"))
+    reports {
+        xml.required.set(true)
+        xml.outputLocation.set(layout.buildDirectory.file("reports/jacoco/sonarCoverageReport.xml"))
+        html.required.set(false)
     }
 }

@@ -1,0 +1,31 @@
+name: Verify coverage dependencies
+on:
+  pull_request:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  metadata:
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'fix/sonar-android-security'
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: android
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5
+      - uses: actions/setup-java@c1e323688fd81a25caa38c78aa6df2d33d3e20d9
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/wrapper-validation@ed408507eac070d1f99cc633dbcf757c94c7933a
+      - name: Generate checksums and test report
+        run: |
+          ./gradlew --write-verification-metadata sha256 -PsonarCoverage :app:assembleDebug :app:sonarCoverageReport
+          git diff -- gradle/verification-metadata.xml
+          python3 - <<'PY'
+          import xml.etree.ElementTree as ET
+          root = ET.parse('app/build/reports/jacoco/sonarCoverageReport.xml').getroot()
+          for source in root.findall('.//sourcefile'):
+              if source.attrib['name'] in ('JsBridge.kt', 'KioskActivity.kt', 'BridgeAccess.kt'):
+                  print(source.attrib['name'], [c.attrib for c in source.findall('counter')])
+          PY
