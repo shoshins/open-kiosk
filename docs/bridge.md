@@ -12,13 +12,14 @@ for secondary-screen drawing also **Allow drawing on the secondary screen**.
 
 ## Security model
 
-- Only pages on the dashboard's origin (scheme, host, port of the start URL)
-  get an answer. Every call re-checks the page currently shown.
+- The requesting page and the main document must both match the configured
+  dashboard origin (scheme, host, port). A random capability is available
+  only through the injected main-document shim. No global Android JavaScript
+  interface is exposed to frames.
 - Typed capabilities only: no shell, no files, no arbitrary intents, no
   configuration changes.
-- **Limitation:** Android cannot tell which frame made a call. A
-  cross-origin `<iframe>` inside your dashboard could reach the bridge. Only
-  enable it for dashboards whose iframes you trust.
+- Same-origin scripts are trusted. Use HTTPS for dashboards wherever possible:
+  HTTP traffic can be modified in transit.
 
 ## Waiting for it
 

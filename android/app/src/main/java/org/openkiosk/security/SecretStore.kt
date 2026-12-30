@@ -49,6 +49,9 @@ class SecretStore(context: Context) {
                 .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
                 .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
                 .setKeySize(256)
+                // MQTT reconnects unattended after boot. This app-scoped key
+                // cannot require a device credential or biometric on each use.
+                .setUserAuthenticationRequired(false)
                 .build(),
         )
         return generator.generateKey()

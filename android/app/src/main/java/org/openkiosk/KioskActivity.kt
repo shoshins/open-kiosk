@@ -307,7 +307,7 @@ class KioskActivity : Activity(), CommandExecutor {
 
     // WebView
 
-    @SuppressLint("SetJavaScriptEnabled", "JavascriptInterface")
+    @SuppressLint("SetJavaScriptEnabled")
     private fun createWebView() {
         val startUrl = settings.startUrl ?: return
         val view = WebView(this)
@@ -322,10 +322,9 @@ class KioskActivity : Activity(), CommandExecutor {
             setSupportMultipleWindows(false)
             javaScriptCanOpenWindowsAutomatically = false
         }
-        if (settings.bridgeEnabled) {
-            view.addJavascriptInterface(JsBridge(applicationContext, settings) { currentUrl }, JsBridge.NATIVE_NAME)
-        }
-        view.webViewClient = KioskClient(startUrl)
+        val bridge = if (settings.bridgeEnabled) JsBridge(applicationContext, settings) else null
+        view.webChromeClient = bridge
+        view.webViewClient = KioskClient(startUrl, bridge)
         root.addView(view, 0, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
         webView = view
         view.loadUrl(startUrl)
@@ -371,7 +370,7 @@ class KioskActivity : Activity(), CommandExecutor {
             )
     }
 
-    private inner class KioskClient(private val startUrl: String) : WebViewClient() {
+    private inner class KioskClient(private val startUrl: String, private val bridge: JsBridge?) : WebViewClient() {
 
         override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean =
             !UrlPolicy.isAllowed(startUrl, request.url.toString())
@@ -386,7 +385,9 @@ class KioskActivity : Activity(), CommandExecutor {
                 retryDelayMs = INITIAL_RETRY_MS
                 lastError = null
             }
-            if (settings.bridgeEnabled && UrlPolicy.isAllowed(startUrl, url)) view.evaluateJavascript(JsBridge.SHIM, null)
+            if (settings.bridgeEnabled && bridge != null && UrlPolicy.isAllowed(startUrl, url) && view.url?.let { UrlPolicy.isAllowed(startUrl, it) } == true) {
+                view.evaluateJavascript(bridge.shim, null)
+            }
             KioskRuntime.stateChanged()
         }
 
