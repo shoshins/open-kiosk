@@ -3,42 +3,86 @@ package org.openkiosk.bridge
 import android.content.Context
 import android.graphics.BitmapFactory
 import android.util.Base64
-import android.webkit.JavascriptInterface
+import android.webkit.JsPromptResult
+import android.webkit.JsResult
+import android.webkit.WebChromeClient
+import android.webkit.WebView
 import org.json.JSONObject
 import org.openkiosk.Capabilities
 import org.openkiosk.Settings
-import org.openkiosk.UrlPolicy
 import org.openkiosk.command.Command
 import org.openkiosk.command.CommandBus
 import org.openkiosk.command.ErrorCode
 import org.openkiosk.command.Outcome
 import org.openkiosk.command.Parsed
 import org.openkiosk.hardware.SecondaryScreen
+import java.util.UUID
 
 /**
- * The native side of `window.openKiosk`. Off unless the owner enables it,
- * and every call re-checks that the page showing is on the dashboard's
- * origin. Pages get typed capabilities only: no shell, no files, no intents.
- *
- * Limitation: Android cannot tell which frame made a call, so a cross-origin
- * iframe inside the trusted page could reach the bridge. Only enable it for
- * dashboards whose iframes you trust.
+ * Synchronous bridge using the WebView's prompt callback, which provides the
+ * requesting page's URL. A random capability is injected only into the main
+ * document's shim; both origins and the capability must match on every call.
  */
 class JsBridge(
     private val context: Context,
     private val settings: Settings,
-    private val currentUrl: () -> String?,
-) {
-    @JavascriptInterface
-    fun capabilities(): String = guarded {
-        Outcome.ok(Capabilities.detect(context).toJson().put("secondaryScreenEnabled", settings.secondaryScreenEnabled))
+) : WebChromeClient() {
+    private val access = BridgeAccess(UUID.randomUUID().toString())
+    val shim: String get() = SHIM.replace("__OPEN_KIOSK_CAPABILITY__", access.token)
+
+    override fun onJsPrompt(
+        view: WebView, url: String, message: String, defaultValue: String?, result: JsPromptResult,
+    ): Boolean {
+        val response = handlePrompt(view.url, url, message, defaultValue)
+        if (response == null) result.cancel() else result.confirm(response)
+        return true
     }
 
-    @JavascriptInterface
-    fun command(name: String?, payload: String?): String = guarded {
-        val json = runCatching { JSONObject(payload ?: "{}") }.getOrNull()
-            ?: return@guarded Outcome.error(ErrorCode.INVALID_ARGUMENT, "payload must be a JSON object")
-        when (val parsed = Command.parse(name.orEmpty(), json)) {
+    internal fun handlePrompt(mainUrl: String?, callerUrl: String?, capability: String?, request: String?): String? {
+        if (!settings.bridgeEnabled || !access.allows(settings.startUrl, mainUrl, callerUrl, capability)) return null
+        val response = runCatching { dispatch(request.orEmpty()) }
+            .getOrElse { Outcome.error(ErrorCode.UNAVAILABLE, "The bridge command failed") }
+        return response.toJson().toString()
+    }
+
+    // Keep ordinary JavaScript dialogs suppressed, as when no chrome client is installed.
+    override fun onJsAlert(view: WebView, url: String, message: String, result: JsResult): Boolean {
+        result.confirm()
+        return true
+    }
+
+    override fun onJsConfirm(view: WebView, url: String, message: String, result: JsResult): Boolean {
+        result.cancel()
+        return true
+    }
+
+    override fun onJsBeforeUnload(view: WebView, url: String, message: String, result: JsResult): Boolean {
+        result.confirm()
+        return true
+    }
+
+    private fun dispatch(raw: String): Outcome {
+        if (raw.length > MAX_REQUEST_CHARS) return Outcome.error(ErrorCode.PAYLOAD_TOO_LARGE, "The request is too large")
+        val request = runCatching { JSONObject(raw) }.getOrNull()
+            ?: return Outcome.error(ErrorCode.INVALID_ARGUMENT, "Expected a JSON object")
+        return when (request.optString("method")) {
+            "capabilities" -> capabilities()
+            "command" -> {
+                val payload = request.optJSONObject("payload")
+                    ?: return Outcome.error(ErrorCode.INVALID_ARGUMENT, "payload must be a JSON object")
+                command(request.optString("name"), payload)
+            }
+            "drawSecondaryScreen" -> drawSecondaryScreen(request.optString("dataUrl"))
+            "setSecondaryBacklight" -> setSecondaryBacklight(request.optBoolean("on"))
+            else -> Outcome.error(ErrorCode.UNKNOWN_COMMAND, "Unknown bridge method")
+        }
+    }
+
+    private fun capabilities(): Outcome =
+        Outcome.ok(Capabilities.detect(context).toJson().put("secondaryScreenEnabled", settings.secondaryScreenEnabled))
+
+    private fun command(name: String, payload: JSONObject): Outcome {
+        return when (val parsed = Command.parse(name, payload)) {
             is Parsed.Ok -> CommandBus.submit(parsed.command, "bridge")
             is Parsed.Invalid -> Outcome.error(ErrorCode.INVALID_ARGUMENT, parsed.message)
             Parsed.Unknown -> Outcome.error(ErrorCode.UNKNOWN_COMMAND, "Unknown command: $name")
@@ -46,29 +90,27 @@ class JsBridge(
     }
 
     /** Draws a `data:image/png` or `data:image/jpeg` URL, as produced by `canvas.toDataURL()`. */
-    @JavascriptInterface
-    fun drawSecondaryScreen(dataUrl: String?): String = guarded {
-        val screen = secondaryScreen() ?: return@guarded unsupported()
+    private fun drawSecondaryScreen(dataUrl: String?): Outcome {
+        val screen = secondaryScreen() ?: return unsupported()
         val match = DATA_URL.matchEntire(dataUrl.orEmpty())
-            ?: return@guarded Outcome.error(ErrorCode.INVALID_ARGUMENT, "Expected a PNG or JPEG data URL")
+            ?: return Outcome.error(ErrorCode.INVALID_ARGUMENT, "Expected a PNG or JPEG data URL")
         if (match.groupValues[1].length > MAX_IMAGE_BASE64) {
-            return@guarded Outcome.error(ErrorCode.PAYLOAD_TOO_LARGE, "The image is too large")
+            return Outcome.error(ErrorCode.PAYLOAD_TOO_LARGE, "The image is too large")
         }
         val bytes = runCatching { Base64.decode(match.groupValues[1], Base64.DEFAULT) }.getOrNull()
-            ?: return@guarded Outcome.error(ErrorCode.INVALID_ARGUMENT, "The image is not valid Base64")
+            ?: return Outcome.error(ErrorCode.INVALID_ARGUMENT, "The image is not valid Base64")
         val bitmap = BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
-            ?: return@guarded Outcome.error(ErrorCode.INVALID_ARGUMENT, "The image could not be decoded")
-        try {
+            ?: return Outcome.error(ErrorCode.INVALID_ARGUMENT, "The image could not be decoded")
+        return try {
             if (screen.draw(bitmap)) Outcome.OK else Outcome.error(ErrorCode.UNAVAILABLE, "Writing to the screen failed")
         } finally {
             bitmap.recycle()
         }
     }
 
-    @JavascriptInterface
-    fun setSecondaryBacklight(on: Boolean): String = guarded {
-        val screen = secondaryScreen() ?: return@guarded unsupported()
-        if (screen.backlight(on)) Outcome.OK else Outcome.error(ErrorCode.UNSUPPORTED_CAPABILITY, "This screen has no controllable backlight")
+    private fun setSecondaryBacklight(on: Boolean): Outcome {
+        val screen = secondaryScreen() ?: return unsupported()
+        return if (screen.backlight(on)) Outcome.OK else Outcome.error(ErrorCode.UNSUPPORTED_CAPABILITY, "This screen has no controllable backlight")
     }
 
     private fun secondaryScreen(): SecondaryScreen? =
@@ -77,38 +119,30 @@ class JsBridge(
     private fun unsupported() =
         Outcome.error(ErrorCode.UNSUPPORTED_CAPABILITY, "No secondary screen is available or it is disabled in settings")
 
-    private inline fun guarded(block: () -> Outcome): String {
-        val start = settings.startUrl
-        val page = currentUrl()
-        val outcome = when {
-            !settings.bridgeEnabled -> Outcome.error(ErrorCode.NOT_ALLOWED, "The JavaScript bridge is disabled")
-            start == null || page == null || !UrlPolicy.isAllowed(start, page) ->
-                Outcome.error(ErrorCode.NOT_ALLOWED, "This page may not use the bridge")
-            else -> block()
-        }
-        return outcome.toJson().toString()
-    }
-
     companion object {
-        const val NATIVE_NAME = "OpenKioskNative"
+        private const val MAX_REQUEST_CHARS = 750_000
         private const val MAX_IMAGE_BASE64 = 700_000
         private val DATA_URL = Regex("^data:image/(?:png|jpeg);base64,([A-Za-z0-9+/=\\s]+)$")
 
         /**
-         * Injected after each page load: a friendlier `window.openKiosk` over
-         * the flat native object, and an `openkioskready` event to wait for.
+         * Injected into the main document after each page load. The capability
+         * is held in the closure and never exposed as a global.
          */
-        const val SHIM = """
+        private const val SHIM = """
 (function () {
-  if (!window.$NATIVE_NAME || window.openKiosk) return;
-  var n = window.$NATIVE_NAME;
-  function call(json) { var r = JSON.parse(json); if (r.error) { var e = new Error(r.error.message); e.code = r.error.code; throw e; } return r.data; }
+  if (window.openKiosk || window !== window.top) return;
+  var send = window.prompt.bind(window);
+  function call(request) {
+    var json = send('__OPEN_KIOSK_CAPABILITY__', JSON.stringify(request));
+    if (json === null) { var denied = new Error('This page may not use the bridge'); denied.code = 'NOT_ALLOWED'; throw denied; }
+    var r = JSON.parse(json); if (r.error) { var e = new Error(r.error.message); e.code = r.error.code; throw e; } return r.data;
+  }
   window.openKiosk = {
-    capabilities: function () { return call(n.capabilities()); },
-    command: function (name, payload) { return call(n.command(name, JSON.stringify(payload || {}))); },
+    capabilities: function () { return call({method: 'capabilities'}); },
+    command: function (name, payload) { return call({method: 'command', name: name, payload: payload || {}}); },
     secondaryScreen: {
-      draw: function (canvas) { return call(n.drawSecondaryScreen(canvas.toDataURL('image/png'))); },
-      backlight: function (on) { return call(n.setSecondaryBacklight(!!on)); }
+      draw: function (canvas) { return call({method: 'drawSecondaryScreen', dataUrl: canvas.toDataURL('image/png')}); },
+      backlight: function (on) { return call({method: 'setSecondaryBacklight', on: !!on}); }
     }
   };
   window.dispatchEvent(new Event('openkioskready'));

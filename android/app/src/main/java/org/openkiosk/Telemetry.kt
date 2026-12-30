@@ -78,6 +78,8 @@ object Telemetry {
             .put("type", type)
     }
 
+    // A null receiver reads the protected ACTION_BATTERY_CHANGED snapshot;
+    // no component is registered and only Android can send this broadcast.
     private fun battery(context: Context): JSONObject {
         val intent = context.registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
             ?: return JSONObject().put("present", false)
