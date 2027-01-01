@@ -6,6 +6,13 @@ uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [1.1.1] - 2027-01-01
+
+### Changed
+
+- The Google Play version is signed with the same key as the APK on the
+  Releases page, so either can update the other. The app is unchanged.
+
 ## [1.1.0] - 2027-01-01
 
 ### Added
