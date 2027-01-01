@@ -33,8 +33,8 @@ installed app, so this key must be kept safe for the life of the project.
    | `OPEN_KIOSK_KEY_ALIAS` | `open-kiosk` |
    | `OPEN_KIOSK_KEY_PASSWORD` | the key password |
 
-If you later publish on Google Play with Play App Signing, this key becomes
-the upload key; Google holds the app signing key.
+On Google Play this is also the upload key; see
+[Publishing on Google Play](#publishing-on-google-play).
 
 ## Cutting a release
 
@@ -57,6 +57,28 @@ The workflow derives `versionName` from the tag (`1.0.0`) and `versionCode`
 as `major × 10000 + minor × 100 + patch` (`10000` for `1.0.0`), so versions must only go
 up. Each release carries a versioned APK, a fixed-name `open-kiosk.apk`, and
 `SHA256SUMS`.
+
+## Publishing on Google Play
+
+The listing text and graphics are in
+[`fastlane/metadata/android/en-US`](fastlane/metadata/android/en-US). Upload
+the versioned `.aab` from the release; Google Play does not take the APK.
+
+**Choose the app signing key before the first rollout.** With a key generated
+by Google, the Play version and the APK from the Releases page have different
+signatures, so neither can update the other. To keep them interchangeable,
+give Play App Signing the existing release key instead.
+
+Answers for the **App content** forms (check them against the current
+questions before submitting):
+
+| Form | Answer |
+|---|---|
+| Privacy policy | `https://open-kiosk.shoshins.com/privacy.html` |
+| Ads | No |
+| App access | No login. Reviewers can enter `https://open-kiosk.shoshins.com/` as the dashboard URL. Settings: tap the top-left corner five times within three seconds, then choose a PIN. |
+| Target audience | 18 and over; not directed at children |
+| Data safety | Nothing is sent to the developer. MQTT and REST are off by default and talk only to systems the owner configures. |
 
 ## Verifying a download
 

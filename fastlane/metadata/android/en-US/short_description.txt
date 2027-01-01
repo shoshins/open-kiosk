@@ -1,0 +1,1 @@
+Free, open-source kiosk browser for wall panels and smart-home dashboards.

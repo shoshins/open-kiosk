@@ -1,0 +1,36 @@
+Open Kiosk turns an Android tablet or wall panel into a single-purpose, always-on display for your smart-home or web dashboard. It is free and open source: no ads, no analytics, no accounts and no paid unlock.
+
+Enter your dashboard address once, and it fills the screen.
+
+DISPLAY
+• Full-screen web view of your own dashboard
+• Keep the screen on, and set brightness
+• Screensaver: clock, black, dimmed or a page of your choice
+• Reloads when the network returns and retries failed loads
+• Can be set as the Home app, so the panel starts in your dashboard
+
+SECURITY
+• Navigation is locked to your dashboard's address
+• Settings are protected by a PIN, with growing lockouts after wrong guesses
+• Web pages get no access to files on the device
+• Remote control features are off until you turn them on
+
+AUTOMATION (OPTIONAL)
+• MQTT with Home Assistant discovery
+• Local REST API protected by a token
+• JavaScript bridge, limited to your dashboard
+• Text-to-speech using the speech engine on your device
+• App launcher limited to the apps you list
+
+GOOD TO KNOW
+• You need a web dashboard of your own to display, such as Home Assistant.
+• Open settings by tapping the top-left corner five times within three seconds.
+• On Android 10 and newer, choose Open Kiosk as the Home app to start it after a reboot.
+• Requires Android 8.1 or newer.
+
+PRIVACY
+Open Kiosk sends nothing to its developer. MQTT and the REST API exchange data only with the systems you configure.
+
+Source code and documentation: https://github.com/shoshins/open-kiosk
+
+Open Kiosk is an independent project and is not affiliated with Home Assistant or any device vendor.

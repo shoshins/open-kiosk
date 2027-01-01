@@ -6,6 +6,25 @@ uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [1.1.0] - 2027-01-01
+
+### Added
+
+- Launcher icon, including a themed icon for Android 13+.
+- Google Play listing text and graphics in `fastlane/metadata`.
+
+### Changed
+
+- The JavaScript bridge answers only the dashboard's main document; frames
+  from other origins can no longer reach it.
+
+### Fixed
+
+- The project builds on macOS again: the checksum of the macOS `aapt2` was
+  missing from the dependency verification file.
+
+## [1.0.0] - 2026-10-18
+
 ### Added
 
 - Fullscreen, immersive WebView kiosk with first-run URL setup.
