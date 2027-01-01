@@ -79,6 +79,22 @@ automatically, choose Open Kiosk when Android asks for the Home app.
 **Settings:** tap the top-left corner five times within three seconds. The
 first time, you choose a PIN; after that, the PIN is required.
 
+## Become a tester
+
+Google asks for at least 12 testers over 14 days before Open Kiosk can go
+public on Google Play. If you have an Android 8.1+ device, you can help:
+
+1. Join the [open-kiosk-testers](https://groups.google.com/g/open-kiosk-testers)
+   group with the Google account you use on your device. The group's managers
+   can see the address you join with.
+2. Open the [testing page](https://play.google.com/apps/testing/io.github.shoshins.openkiosk),
+   accept the invitation and install the app from Google Play.
+3. Keep it installed for at least 14 days, and share feedback in the
+   [issues](https://github.com/shoshins/open-kiosk/issues).
+
+If the testing page is not available yet, Google may still be reviewing the
+test. Join the group now and try again in a few days.
+
 ## Security model
 
 - **Origin lock.** Only the scheme, host and port of the start URL can load.
