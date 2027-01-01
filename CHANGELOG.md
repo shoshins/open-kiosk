@@ -6,6 +6,13 @@ uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [1.1.2] - 2027-01-01
+
+### Changed
+
+- The APK no longer carries the dependency list meant for Google Play, so it
+  can be published on F-Droid. The app is unchanged.
+
 ## [1.1.1] - 2027-01-01
 
 ### Changed

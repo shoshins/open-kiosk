@@ -42,6 +42,12 @@ android {
         }
     }
 
+    // A dependency list only Google can read. F-Droid rejects APKs that carry
+    // it; the App Bundle for Google Play keeps it.
+    dependenciesInfo {
+        includeInApk = false
+    }
+
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
