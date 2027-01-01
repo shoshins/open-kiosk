@@ -1,0 +1,2 @@
+• New app icon, with themed icon support on Android 13+
+• Stronger isolation for the optional JavaScript bridge
