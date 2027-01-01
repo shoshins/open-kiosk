@@ -39,7 +39,8 @@ On Google Play this is also the upload key; see
 ## Cutting a release
 
 1. Update `CHANGELOG.md`: move the `Unreleased` items under the new version.
-2. Either create the release in GitHub (**Releases → Draft a new release**,
+2. Set the same version in `android/gradle.properties`; F-Droid reads it there.
+3. Either create the release in GitHub (**Releases → Draft a new release**,
    new tag such as `v1.0.0`, **Publish**), or push just a tag:
 
    ```bash
